@@ -1,0 +1,11 @@
+build/
+hati
+hati-tests
+hati-fuzz-match
+hati-fuzz-replace
+hati-fuzz-dfa
+*.o
+*.a
+corpus/
+crash-*
+*.dSYM/
