@@ -111,10 +111,10 @@ int Dfa::run(Span text, int start) {
         unsigned char b = static_cast<unsigned char>(text.data[sp]);
         DState &cs = states_[cur];
         int nxt;
-        if (cs.hot_byte == b && cs.hot_next >= 0) {
+        if (cs.hot_byte == b && cs.hot_target != nullptr) {
             /* This state consumed `b` last time; follow the cached link and
              * skip the transition table entirely. */
-            nxt = cs.hot_next;
+            nxt = cs.hot_target->id;
         } else {
             nxt = cs.next[b];
             if (nxt == kUnknown) {
@@ -126,7 +126,7 @@ int Dfa::run(Span text, int start) {
             if (nxt != kDead) {
                 DState &s2 = states_[cur];
                 s2.hot_byte = b;
-                s2.hot_next = nxt;
+                s2.hot_target = &states_[nxt];
             }
         }
         if (nxt == kDead) break;

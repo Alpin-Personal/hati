@@ -48,7 +48,7 @@ private:
         /* Fast-path link for the byte this state most recently consumed:
          * repeated bytes are common, so caching the destination lets the run
          * loop skip the next[] lookup. */
-        int hot_next = -1;
+        DState *hot_target = nullptr;
         int hot_byte = -1;
 
         DState() {
