@@ -42,7 +42,7 @@ private:
     struct Choice {
         int pc;
         int sp;
-        size_t frame;
+        CapFrame *frame;
     };
 
     bool assertion_holds(int kind, Span text, int sp) const;

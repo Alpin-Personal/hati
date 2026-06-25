@@ -142,10 +142,9 @@ bool BacktrackVM::run(Span text, int start, std::vector<int> &slots, long budget
             case Op::Split: {
                 /* Prefer x, defer y.  Snapshot the captures as they stand at
                  * the split so the deferred branch can be resumed against them,
-                 * and record that snapshot's index for the choice. */
-                size_t fi = savestack_.size();
+                 * and point the choice at that snapshot. */
                 savestack_.push_back(CapFrame{caps_});
-                choices_.push_back(Choice{in.y, sp, fi});
+                choices_.push_back(Choice{in.y, sp, &savestack_.back()});
                 pc = in.x;
                 break;
             }
@@ -197,7 +196,7 @@ bool BacktrackVM::run(Span text, int start, std::vector<int> &slots, long budget
             Choice c = choices_.back();
             choices_.pop_back();
             /* Roll the captures back to the snapshot taken at this choice. */
-            caps_ = savestack_[c.frame].slots;
+            caps_ = c.frame->slots;
             savestack_.pop_back();
             pc = c.pc;
             sp = c.sp;
