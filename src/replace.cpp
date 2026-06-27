@@ -78,7 +78,7 @@ std::string Substitutor::replace_all(Span text) const {
      * handful of matches do not each trigger a reallocation. */
     std::vector<Match> matches;
     matches.reserve(16);
-    int last_end = -1;
+    const Match *prev = nullptr;
     int from = 0;
     while (from <= n) {
         Match m;
@@ -87,12 +87,12 @@ std::string Substitutor::replace_all(Span text) const {
         const Match &cur = matches.back();
         /* Drop an empty match that sits exactly at the end of the previous one:
          * it would only expand to nothing and doubles the seam. */
-        if (last_end >= 0 && cur.begin() == last_end && cur.begin() == cur.end()) {
+        if (prev && cur.begin() == prev->end() && cur.begin() == cur.end()) {
             matches.pop_back();
             from = cur.begin() + 1;
             continue;
         }
-        last_end = cur.end();
+        prev = &cur;
         int e = cur.end();
         from = (e > cur.begin()) ? e : from + 1;
     }
