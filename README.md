@@ -6,7 +6,7 @@ best fits the pattern:
 
 - a **backtracking** matcher that supports capturing groups, back-references
   and look-around,
-- a **Pike NFA** simulation that runs in time linear in the subject length and
+- a **thread-based NFA** simulation that runs in time linear in the subject length and
   still recovers capture positions, and
 - a lazily-built **DFA** for the common case of a capture-free search, which
   visits each input byte exactly once.
@@ -22,11 +22,11 @@ pattern text ─▶ lexer/parser ─▶ AST ─▶ compiler ─▶ Program ─�
 ```
 
 The parser (`src/parser.cpp`) is a recursive-descent reader for a
-PCRE-flavoured grammar. It produces a flat AST (`src/ast.h`) whose nodes refer
+Perl-style grammar. It produces a flat AST (`src/ast.h`) whose nodes refer
 to one another by index. The compiler (`src/compiler.cpp`) lowers the tree into
 a Thompson-style instruction program (`src/program.h`), and the optimizer
 (`src/optimizer.cpp`) annotates it with anchoring and literal-prefix hints. The
-engines live in `src/backtrack.cpp`, `src/pike.cpp` and `src/dfa.cpp`.
+engines live in `src/backtrack.cpp`, `src/thread.cpp` and `src/dfa.cpp`.
 
 Around that core are a few conveniences: substitution and splitting
 (`src/replace.cpp`), shell-glob translation (`src/glob.cpp`), a programmatic
@@ -57,7 +57,7 @@ hati dump    'a(b|c)*d'
 ```
 
 Flags: `-i` ignore case, `-m` multiline, `-s` dot-all, `-x` free-spacing,
-`-u` Unicode, `-A` anchored. `--engine backtrack|pike|dfa` forces an engine.
+`-u` Unicode, `-A` anchored. `--engine backtrack|thread|dfa` forces an engine.
 
 ## Supported syntax
 
