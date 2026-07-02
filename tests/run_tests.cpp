@@ -15,7 +15,11 @@
 #include "builder.h"
 #include "dfa.h"
 #include "dfa_min.h"
+#include "equiv.h"
 #include "error.h"
+#include "multi.h"
+#include "posix.h"
+#include "stream.h"
 #include "generate.h"
 #include "glob.h"
 #include "grep.h"
@@ -418,6 +422,60 @@ static void test_generate() {
     }
 }
 
+static void test_multi() {
+    MultiRegex mr;
+    mr.add("\\d+");
+    mr.add("[a-z]+");
+    mr.add("foo");
+    CHECK(mr.size() == 3);
+    std::vector<int> w = mr.which(Span(std::string("foo123")));
+    CHECK(w.size() == 3);  /* all three patterns occur */
+    CHECK(mr.any(Span(std::string("xyz"))));
+    CHECK(!mr.any(Span(std::string("!!!"))));
+    Match m;
+    int id = mr.leftmost(Span(std::string("  42abc")), &m);
+    CHECK(id == 0 && m.begin() == 2);  /* \d+ is leftmost, at offset 2 */
+    std::vector<MultiRegex::Hit> hits = mr.scan(Span(std::string("a1b2")));
+    CHECK(hits.size() == 4);
+}
+
+static void test_stream() {
+    Regex re = Regex::compile("\\d+");
+    StreamScanner sc(re);
+    sc.feed(Span(std::string("no digits\nnum 42 here\n")));
+    sc.feed(Span(std::string("also 7")));
+    sc.finish();
+    std::vector<StreamHit> hits = sc.take();
+    CHECK(hits.size() == 2);
+    CHECK(hits[0].line == "num 42 here");
+    CHECK(hits[1].line == "also 7");
+    CHECK(sc.lines_seen() == 3);
+    CHECK(sc.take().empty());  /* drained */
+}
+
+static void test_posix() {
+    /* ERE: \d is a literal 'd', not a digit shorthand. */
+    CHECK(posix_to_core("\\d", PosixKind::Ere) == "d");
+    PosixRegex ere("[[:digit:]]+", PosixKind::Ere);
+    CHECK(ere.match(Span(std::string("2026"))));
+    CHECK(!ere.match(Span(std::string("20a6"))));
+    /* BRE: \+ is the operator, bare + is a literal. */
+    PosixRegex bre("a\\+", PosixKind::Bre);
+    CHECK(bre.match(Span(std::string("aaa"))));
+    PosixRegex bre_lit("a+", PosixKind::Bre);
+    CHECK(bre_lit.match(Span(std::string("a+"))));
+    CHECK(!bre_lit.match(Span(std::string("aaa"))));
+}
+
+static void test_equiv() {
+    EquivResult r = equivalent("ab*", "ab+", 4);
+    CHECK(!r.equivalent && r.witness_found);
+    CHECK(r.witness == "a" && r.witness_in_a);  /* "a" matches ab* not ab+ */
+    CHECK(equivalent("a|b", "b|a", 4).equivalent);
+    CHECK(subset_of("a", "a|b", 4));
+    CHECK(!subset_of("a|b", "a", 4));
+}
+
 int main() {
     test_literals();
     test_alternation();
@@ -447,6 +505,10 @@ int main() {
     test_simplify();
     test_highlight_and_grep();
     test_generate();
+    test_multi();
+    test_stream();
+    test_posix();
+    test_equiv();
 
     std::printf("\n%d passed, %d failed\n", g_pass, g_fail);
     return g_fail == 0 ? 0 : 1;
