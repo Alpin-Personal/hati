@@ -80,7 +80,7 @@ private:
      * back-reference can be linked to the group it names. */
     struct NamedGroup {
         std::string name;
-        Node *node;
+        int node_id;
     };
     std::vector<NamedGroup> named_;
 };

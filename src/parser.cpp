@@ -331,7 +331,7 @@ int Parser::parse_group() {
     n.cap_index = cap_index;
     n.name = name;
     /* Remember named captures so a later \k<name> can be linked to the group. */
-    if (!name.empty()) named_.push_back(NamedGroup{name, &n});
+    if (!name.empty()) named_.push_back(NamedGroup{name, id});
     return id;
 }
 
@@ -340,7 +340,7 @@ void Parser::resolve_named(int backref_node, const std::string &name) {
      * against the captures recorded so far, newest wins on a repeat. */
     for (size_t i = named_.size(); i-- > 0;) {
         if (named_[i].name == name) {
-            ast_->at(backref_node).cap_index = named_[i].node->cap_index;
+            ast_->at(backref_node).cap_index = ast_->at(named_[i].node_id).cap_index;
             return;
         }
     }
