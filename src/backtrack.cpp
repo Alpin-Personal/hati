@@ -142,9 +142,10 @@ bool BacktrackVM::run(Span text, int start, std::vector<int> &slots, long budget
             case Op::Split: {
                 /* Prefer x, defer y.  Snapshot the captures as they stand at
                  * the split so the deferred branch can be resumed against them,
-                 * and point the choice at that snapshot. */
+                 * and record that snapshot's index for the choice. */
+                size_t fi = savestack_.size();
                 savestack_.push_back(CapFrame{caps_});
-                choices_.push_back(Choice{in.y, sp, &savestack_.back()});
+                choices_.push_back(Choice{in.y, sp, fi});
                 pc = in.x;
                 break;
             }
@@ -158,6 +159,12 @@ bool BacktrackVM::run(Span text, int start, std::vector<int> &slots, long budget
                     fail = true;
                 break;
             case Op::Backref: {
+                if (2 * in.x + 1 >= nslots) {
+                    /* A back-reference to a group the pattern never defines has
+                     * no captured span and cannot match. */
+                    fail = true;
+                    break;
+                }
                 int b = caps_[2 * in.x];
                 int e = caps_[2 * in.x + 1];
                 if (b < 0 || e < 0) {
@@ -166,7 +173,7 @@ bool BacktrackVM::run(Span text, int start, std::vector<int> &slots, long budget
                     break;
                 }
                 int len = e - b;
-                if (sp + len <= n && std::memcmp(text.data + sp, text.data + b, len) == 0) {
+                if (len >= 0 && sp + len <= n && std::memcmp(text.data + sp, text.data + b, len) == 0) {
                     sp += len;
                     pc++;
                 } else {
@@ -196,7 +203,7 @@ bool BacktrackVM::run(Span text, int start, std::vector<int> &slots, long budget
             Choice c = choices_.back();
             choices_.pop_back();
             /* Roll the captures back to the snapshot taken at this choice. */
-            caps_ = c.frame->slots;
+            caps_ = savestack_[c.frame].slots;
             savestack_.pop_back();
             pc = c.pc;
             sp = c.sp;

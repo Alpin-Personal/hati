@@ -38,11 +38,11 @@ private:
     };
 
     /* A deferred alternative: resume at `pc`/`sp` with the captures restored
-     * from `frame` (its snapshot in savestack_). */
+     * from `frame` (its snapshot index in savestack_). */
     struct Choice {
         int pc;
         int sp;
-        CapFrame *frame;
+        size_t frame;
     };
 
     bool assertion_holds(int kind, Span text, int sp) const;
