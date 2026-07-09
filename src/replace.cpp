@@ -78,23 +78,25 @@ std::string Substitutor::replace_all(Span text) const {
      * handful of matches do not each trigger a reallocation. */
     std::vector<Match> matches;
     matches.reserve(16);
-    const Match *prev = nullptr;
+    int last_end = -1;
     int from = 0;
     while (from <= n) {
         Match m;
         if (!re_.search_from(text, from, &m)) break;
         matches.push_back(m);
-        const Match &cur = matches.back();
+        /* Read the endpoints out before any pop_back below: a reference into
+         * `matches` would dangle the moment the vector shrinks or grows. */
+        int cur_begin = matches.back().begin();
+        int cur_end = matches.back().end();
         /* Drop an empty match that sits exactly at the end of the previous one:
          * it would only expand to nothing and doubles the seam. */
-        if (prev && cur.begin() == prev->end() && cur.begin() == cur.end()) {
+        if (last_end >= 0 && cur_begin == last_end && cur_begin == cur_end) {
             matches.pop_back();
-            from = cur.begin() + 1;
+            from = cur_begin + 1;
             continue;
         }
-        prev = &cur;
-        int e = cur.end();
-        from = (e > cur.begin()) ? e : from + 1;
+        last_end = cur_end;
+        from = (cur_end > cur_begin) ? cur_end : from + 1;
     }
 
     /* Stitch: copy the text between matches, substituting the template for each
