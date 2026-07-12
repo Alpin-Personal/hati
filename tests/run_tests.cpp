@@ -29,6 +29,7 @@
 #include "regex.h"
 #include "render.h"
 #include "replace.h"
+#include "ruleset.h"
 #include "scan.h"
 #include "serialize.h"
 #include "simplify.h"
@@ -177,6 +178,36 @@ static void test_lookaround() {
     CHECK(!find("foo(?!bar)", "foobar"));
     CHECK(find("(?<=@)\\w+", "user@host"));
     CHECK(!find("(?<=@)\\w+", "userhost"));
+}
+
+static void test_ruleset() {
+    RuleSet set;
+    int num = set.add("num", "[0-9]+");
+    int word = set.add("word", "[a-z]+");
+    CHECK(set.size() == 2);
+    CHECK(set.match(num, "abc123"));
+    CHECK(set.match(word, "abc123"));
+    CHECK(!set.match(num, "abc"));            /* no digit present  */
+    CHECK(set.find("word") == word);
+    CHECK(set.find("missing") == -1);
+    CHECK(set.which("hello42").size() == 2);
+
+    /* Removing a rule retires its id and leaves the rest matchable. */
+    CHECK(set.remove(num));
+    CHECK(!set.match(num, "123"));            /* removed id matches nothing */
+    CHECK(set.match(word, "hello"));
+    CHECK(set.size() == 1);
+    CHECK(!set.remove(num));                  /* already removed   */
+
+    /* The signature is deterministic, so structurally identical patterns share
+     * one program while still behaving as independent rules. */
+    CHECK(program_signature(*Regex::compile("abc").program()) ==
+          program_signature(*Regex::compile("abc").program()));
+    int p = set.add("p", "abc");
+    int q = set.add("q", "(?:abc)");
+    CHECK(set.match(p, "xabcx"));
+    CHECK(set.match(q, "xabcx"));
+    CHECK(!set.match(p, "xyz"));
 }
 
 static void test_replace() {
@@ -485,6 +516,7 @@ int main() {
     test_groups_and_captures();
     test_backrefs();
     test_lookaround();
+    test_ruleset();
     test_replace();
     test_split();
     test_findall();
