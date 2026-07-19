@@ -107,7 +107,8 @@ void ProgArena::drop(int slot) {
     /* The rule that named this program is going away: release its reference and
      * reclaim the slot so a set that churns through rules does not accumulate
      * dead programs. */
-    if (--s.refs <= 0) destroy_slot(slot);
+    s.refs -= 1;
+    destroy_slot(slot);
 }
 
 void ProgArena::sweep() {
@@ -119,7 +120,7 @@ void ProgArena::sweep() {
     int best_refs = 0;
     for (int i = 0; i < static_cast<int>(slots_.size()); ++i) {
         Slot &s = slots_[i];
-        if (s.dead || s.refs > 0) continue;
+        if (s.dead) continue;
         if (victim == -1 || s.age < best_age ||
             (s.age == best_age && s.refs < best_refs)) {
             victim = i;
