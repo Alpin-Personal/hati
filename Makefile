@@ -31,13 +31,15 @@ hati: $(OBJ) build/main.o
 cli: hati
 
 # libFuzzer + ASan/UBSan entry points, one per subsystem.
-fuzz: fuzz/fuzz_match.cpp fuzz/fuzz_replace.cpp fuzz/fuzz_dfa.cpp $(SRC)
+fuzz: fuzz/fuzz_match.cpp fuzz/fuzz_replace.cpp fuzz/fuzz_dfa.cpp fuzz/fuzz_set.cpp $(SRC)
 	$(CXX) $(CXXSTD) $(WARN) -O1 -g $(SAN) -fsanitize=fuzzer $(INCLUDES) \
 		fuzz/fuzz_match.cpp $(SRC) -o hati-fuzz-match
 	$(CXX) $(CXXSTD) $(WARN) -O1 -g $(SAN) -fsanitize=fuzzer $(INCLUDES) \
 		fuzz/fuzz_replace.cpp $(SRC) -o hati-fuzz-replace
 	$(CXX) $(CXXSTD) $(WARN) -O1 -g $(SAN) -fsanitize=fuzzer $(INCLUDES) \
 		fuzz/fuzz_dfa.cpp $(SRC) -o hati-fuzz-dfa
+	$(CXX) $(CXXSTD) $(WARN) -O1 -g $(SAN) -fsanitize=fuzzer $(INCLUDES) \
+		fuzz/fuzz_set.cpp $(SRC) -o hati-fuzz-set
 
 # Deterministic regression driver, built under the sanitizers.
 tests: tests/run_tests.cpp $(SRC)
@@ -46,4 +48,4 @@ tests: tests/run_tests.cpp $(SRC)
 	./hati-tests
 
 clean:
-	rm -rf build hati hati-tests hati-fuzz-match hati-fuzz-replace hati-fuzz-dfa
+	rm -rf build hati hati-tests hati-fuzz-match hati-fuzz-replace hati-fuzz-dfa hati-fuzz-set
