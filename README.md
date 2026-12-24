@@ -1,5 +1,8 @@
 # hati
 
+> **Note:** This is a security-testing project and may contain deliberate
+> memory-safety bugs. Do not use it in production.
+
 hati is a small regular-expression engine written in C++. It compiles a
 pattern once and then matches it with whichever of three execution engines
 best fits the pattern:
